@@ -125,6 +125,9 @@ val.log
 
 ```
 python test.py --opt confs/LOL-v1.yml --model_path ./experiments/LOL-v1/models/best_psnr_G.pth
+
+# 灰度SSIM
+python test.py --opt confs/LOL-v1.yml --model_path ./experiments/LOL-v1/models/best_psnr_G.pth --ssim_mode gray
 ```
 
 测试输出
@@ -146,6 +149,7 @@ test_result/LOL-v1/metric.csv
 训练
 
 - 4080s：6h
+- 在约 `5k–6k iter` 数值竟然崩溃了，`nll:nan` 表明 flow 的负对数似然已变成非有限值；验证长期固定在 `PSNR=8.0784、SSIM=0.0018`，是 NaN 输出经图像转换后退化成近黑/无效图的结果，并不代表模型仍在学习。
 
 ```
 python train.py --opt confs/LOL-v2-real.yml
