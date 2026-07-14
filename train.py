@@ -230,7 +230,8 @@ def main():
                 message = '<epoch:{:3d}, iter:{:8,d}, lr:{:.3e}, t:{:.2e}, td:{:.2e}, eta:{}, nll:{:.3e}> '.format(
                     epoch, current_step, model.get_current_learning_rate(), avg_time, avg_data_time,
                     eta_text, nll)
-                print(message)
+                # Use the configured logger so progress is emitted to both the console and train_*.log.
+                logger.info(message)
             timer.tick()
             # Reduce number of logs
             if current_step % 5 == 0 and args.tfboard:
