@@ -28,15 +28,32 @@ LOLv1：
 # 创建环境
 
 ```
-git clone https://github.com/wyf0912/LLFlow.git
-conda create --name LLFlow python=3.8
+git clone https://github.com/jaxhur/LLFlow.git
+conda create --name LLFlow python=3.8 -y
 conda activate LLFlow
 cd LLFlow
 pip install -r requirements.txt
+pip install -U gdown
+apt install -y unzip
+```
+
+# 数据集
+
+```
+cd ./data
+# LOL-v1
+gdown "https://drive.google.com/uc?id=1mAN3ll5wWwt1Xz0C7uio31-NJu-50S8Z"
+# LOL-v2重命名
+gdown "https://drive.google.com/uc?id=1L0UnJg6gZ4Eb7It2EuNxP0L3lQNmKMaP"
+
+unzip LOL-v1.zip -d LOL-v1
+unzip LOL-v2-renamed.zip -d LOL-v2
+
+rm LOL-v1.zip LOL-v2-renamed.zip
+cd ../
 ```
 
 
-# 数据集
 
 ```
 data/LOL-v1/our485/{low,high}       # 训练
@@ -83,15 +100,15 @@ python train.py --opt confs/LOL-v1.yml
 训练输出
 
 ```
-../experiments/LOL-v1/
-../experiments/LOL-v2-syn/
-../experiments/LOL-v2-real/
+experiments/LOL-v1/
+experiments/LOL-v2-syn/
+experiments/LOL-v2-real/
 ```
 
 测试
 
 ```
-python test.py --opt confs/LOL-v1.yml --model_path ../experiments/LOL-v1/models/best_psnr_G.pth
+python test.py --opt confs/LOL-v1.yml --model_path experiments/LOL-v1/models/best_psnr_G.pth
 ```
 
 严格测试默认关闭 GT 均值匹配；`--use_gt_mean_matching` 仅用于复现旧协议，不作为正式结果。
@@ -121,7 +138,7 @@ python train.py --opt confs/LOL-v2-real.yml
 测试
 
 ```
-python test.py --opt confs/LOL-v2-real.yml --model_path ../experiments/LOL-v2-real/models/best_psnr_G.pth
+python test.py --opt confs/LOL-v2-real.yml --model_path experiments/LOL-v2-real/models/best_psnr_G.pth
 ```
 
 
@@ -139,7 +156,7 @@ python train.py --opt confs/LOL-v2-syn.yml
 测试
 
 ```
-python test.py --opt confs/LOL-v2-syn.yml --model_path ../experiments/LOL-v2-syn/models/best_psnr_G.pth
+python test.py --opt confs/LOL-v2-syn.yml --model_path experiments/LOL-v2-syn/models/best_psnr_G.pth
 ```
 
 

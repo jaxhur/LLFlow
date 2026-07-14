@@ -186,6 +186,21 @@ def main():
     logger.info('Start training from epoch: {:d}, iter: {:d}'.format(start_epoch, current_step))
     timerData = TickTock()
     avg_psnr = best_psnr = -1
+
+    def estimate_eta_seconds(iteration_seconds, step):
+        """Estimate the remaining wall-clock time in seconds from one iteration time."""
+        if iteration_seconds <= 0:
+            return None
+        return max(opt['train']['niter'] - step, 0) * iteration_seconds
+
+    def format_duration(seconds):
+        """Format an optional duration as HH:MM:SS for readable training logs."""
+        if seconds is None:
+            return 'N/A'
+        hours, remaining = divmod(int(round(seconds)), 3600)
+        minutes, seconds = divmod(remaining, 60)
+        return '{:02d}:{:02d}:{:02d}'.format(hours, minutes, seconds)
+
     for epoch in range(start_epoch, total_epochs + 1):
         timerData.tick()
         for _, train_data in enumerate(train_loader):
@@ -204,16 +219,14 @@ def main():
                 nll = model.optimize_parameters(current_step)
 
             #### log
-            def eta(t_iter):
-                return (t_iter * (opt['train']['niter'] - current_step)) / 3600
-
             if current_step % opt['logger']['print_freq'] == 0 \
                     or current_step - (resume_state['iter'] if resume_state else 0) < 25:
                 avg_time = timer.get_average_and_reset()
                 avg_data_time = timerData.get_average_and_reset()
-                message = '<epoch:{:3d}, iter:{:8,d}, lr:{:.3e}, t:{:.2e}, td:{:.2e}, eta:{:.2e}, nll:{:.3e}> '.format(
+                eta_text = format_duration(estimate_eta_seconds(avg_time, current_step))
+                message = '<epoch:{:3d}, iter:{:8,d}, lr:{:.3e}, t:{:.2e}, td:{:.2e}, eta:{}, nll:{:.3e}> '.format(
                     epoch, current_step, model.get_current_learning_rate(), avg_time, avg_data_time,
-                    eta(avg_time), nll)
+                    eta_text, nll)
                 print(message)
             timer.tick()
             # Reduce number of logs
@@ -222,7 +235,9 @@ def main():
                 tb_logger_train.add_scalar('lr/base', model.get_current_learning_rate(), current_step)
                 tb_logger_train.add_scalar('time/iteration', timer.get_last_iteration(), current_step)
                 tb_logger_train.add_scalar('time/data', timerData.get_last_iteration(), current_step)
-                tb_logger_train.add_scalar('time/eta', eta(timer.get_last_iteration()), current_step)
+                eta_seconds = estimate_eta_seconds(timer.get_last_iteration(), current_step)
+                if eta_seconds is not None:
+                    tb_logger_train.add_scalar('time/eta', eta_seconds, current_step)
                 for k, v in model.get_current_log().items():
                     tb_logger_train.add_scalar(k, v, current_step)
 
