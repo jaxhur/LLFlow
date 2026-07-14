@@ -33,7 +33,7 @@ datasets:
     quant: 32
     use_shuffle: true
     n_workers: 2 # per GPU
-    batch_size: 16
+    batch_size: 12 # 16
     use_flip: true
     color: RGB
     use_crop: true
@@ -112,5 +112,5 @@ test:
 
 #### logger
 logger:
-  print_freq: 100
+  print_freq: 20
   save_checkpoint_freq: !!float 1e4
