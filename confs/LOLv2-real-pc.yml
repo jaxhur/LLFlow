@@ -1,0 +1,116 @@
+#### LOL-v2 real-captured experiment. Train and validate only on Real_captured.
+name: llflow_lolv2_real
+use_tb_logger: true
+model: LLFlow
+distortion: sr
+scale: 1
+gpu_ids: [0]
+dataset: LoL_v2
+dataset_name: LOL-v2-real
+train_split: Real_captured/Train
+test_split: Real_captured/Test
+optimize_all_z: false
+cond_encoder: ConEncoder1
+train_gt_ratio: 0.5
+avg_color_map: false
+
+concat_histeq: true
+histeq_as_input: false
+concat_color_map: false
+gray_map: false # concat 1-input.mean(dim=1) to the input
+align_condition_feature: false
+align_weight: 0.001
+align_maxpool: true
+to_yuv: false
+encode_color_map: false
+le_curve: false
+
+#### datasets
+datasets:
+  train:
+    root: ../datasets/LOL-v2
+    subset: Real_captured
+    quant: 32
+    use_shuffle: true
+    n_workers: 2 # per GPU
+    batch_size: 16
+    use_flip: true
+    color: RGB
+    use_crop: true
+    GT_size: 160
+    noise_prob: 0
+    noise_level: 5
+    log_low: true
+
+  val:
+    root: ../datasets/LOL-v2
+    subset: Real_captured
+    n_workers: 1
+    quant: 32
+    n_max: 20
+    batch_size: 1 # must be 1
+    log_low: true
+
+#### Test Settings
+dataroot_unpaired: null
+dataroot_GT: ../datasets/LOL-v2/Real_captured/Test/Normal
+dataroot_LR: ../datasets/LOL-v2/Real_captured/Test/Low
+model_path: null # Pass --model_path when running test.py.
+heat: 0 # This is the standard deviation of the latent vectors
+
+#### network structures
+network_G:
+  which_model_G: LLFlow
+  in_nc: 3
+  out_nc: 3
+  nf: 64
+  nb: 24 # 12 for our low light encoder, 23 for LLFlow
+  train_RRDB: false
+  train_RRDB_delay: 0.5
+
+  flow:
+    K: 12
+    L: 3
+    noInitialInj: true
+    coupling: CondAffineSeparatedAndCond
+    additionalFlowNoAffine: 2
+    split:
+      enable: false
+    fea_up0: true
+    stackRRDB:
+      blocks: [1, 3, 5, 7]
+      concat: true
+
+#### path
+path:
+  strict_load: true
+  load_submodule: none # Load the entire newest generator when no .state file exists.
+  resume_state: auto # Automatically resume the newest training_state when it exists.
+
+#### training settings: learning rate scheme, loss
+train:
+  manual_seed: 10
+  lr_G: !!float 5e-4
+  weight_decay_G: 0
+  beta1: 0.9
+  beta2: 0.99
+  lr_scheme: MultiStepLR
+  warmup_iter: 200
+  lr_steps_rel: [0.5, 0.75, 0.9, 0.95]
+  lr_gamma: 0.5
+  weight_l1: 0
+  weight_fl: 1
+  niter: 40000
+  val_freq: 1000
+
+#### validation settings
+val:
+  n_sample: 4
+
+test:
+  heats: [0.0, 0.7, 0.8, 0.9]
+
+#### logger
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 1e4
