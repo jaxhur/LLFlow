@@ -85,7 +85,7 @@ def hiseq_color_cv2_img(img):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--opt", default="confs/LOL_smallNet.yml")
+    parser.add_argument("--opt", default="confs/LOL-v1-small.yml")
     parser.add_argument(
         "--use_gt_mean_matching",
         action="store_true",

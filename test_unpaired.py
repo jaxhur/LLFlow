@@ -92,7 +92,7 @@ def auto_padding(img, times=16):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--opt", default="./confs/LOL_smallNet.yml")
+    parser.add_argument("--opt", default="./confs/LOL-v1-small.yml")
     parser.add_argument("-n", "--name", default="unpaired")
     args = parser.parse_args()
     conf_path = args.opt

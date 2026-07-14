@@ -10,7 +10,7 @@
 - 测试脚本：使其能够保存增强图，输出在三个数据集的PSNR、SSIM、LPIPS的均值、以及模型的Params(M)、TFLOPs(G)评价指标并保存到metric.csv；测试结果统一放到项目根目录的test_result/<数据集名>目录下；
 - 图片配对时改为按同名相对路径映射
 
-![Framework](images/framework.png)
+<img src="img/README_img/framework.png" alt="Framework" style="zoom:67%;" />
 
 ### Quantitative results
 LOLv1：
@@ -23,33 +23,52 @@ LOLv1：
 | KinD++ | 21.30 | 0.82 | 0.16 |
 | **LLFlow (Ours)** | **25.19** | **0.93 (0.86)** | **0.11** |
 
-### Dependencies and Installation
-- Python 3.8
-- Pytorch 1.9
 
-1. Clone Repo
+
+# 创建环境
+
 ```
 git clone https://github.com/wyf0912/LLFlow.git
-```
-2. Create Conda Environment
-```
 conda create --name LLFlow python=3.8
 conda activate LLFlow
-```
-3. Install Dependencies
-```
 cd LLFlow
 pip install -r requirements.txt
 ```
 
-### Pretrained Model
-We provide the pre-trained models with the following settings:
-- A light weight model with promising performance trained on LOL [[Google drive](https://drive.google.com/file/d/1tukKu2KBZ_ohlQiLG4EKnrn1CAt_2F6G/view?usp=sharing)] with training config file `./confs/LOL_smallNet.yml`
-- A standard-sized model trained on LOL [[Google drive](https://drive.google.com/file/d/1t3kASTRXbnEnCZ0EcIvGhMHYkoJ8E2C4/view?usp=sharing)] with training config file `./confs/LOL-pc.yml`.
-- A standard-sized model trained on LOL-v2 [[Google drive](https://drive.google.com/file/d/1n7XwIlNr1lUxgZ9qlmFXCwzMTWSStQIW/view?usp=sharing)] with training config file `./confs/LOLv2-pc.yml`.
 
-### Test
-You can check the training log to obtain the performance of the model. You can also directly test the performance of the pre-trained model as follows
+# 数据集
+
+```
+data/LOL-v1/our485/{low,high}       # 训练
+data/LOL-v1/eval15/{low,high}       # 验证、测试
+
+data/LOL-v2/Synthetic/Train/{Low,Normal}
+data/LOL-v2/Synthetic/Test/{Low,Normal}
+
+data/LOL-v2/Real_captured/Train/{Low,Normal}
+data/LOL-v2/Real_captured/Test/{Low,Normal}
+```
+
+
+
+# 预训练模型
+
+LOLv1
+
+- 轻量级模型：[Google drive](https://drive.google.com/file/d/1tukKu2KBZ_ohlQiLG4EKnrn1CAt_2F6G/view?usp=sharing)， `./confs/LOL-v1-small.yml`
+- 标准大小：[Google drive](https://drive.google.com/file/d/1t3kASTRXbnEnCZ0EcIvGhMHYkoJ8E2C4/view?usp=sharing)， `./confs/LOL-v1.yml`
+
+LOLv2：混合real-syn一起训练😅
+
+- 标准大小：[Google drive](https://drive.google.com/file/d/1n7XwIlNr1lUxgZ9qlmFXCwzMTWSStQIW/view?usp=sharing)，`./confs/LOL-v2-syn.yml`.
+
+
+
+
+
+# 原项目的测试
+
+
 
 1. Modify the paths to dataset and pre-trained mode. You need to modify the following path in the config files in `./confs`
 ```python
@@ -73,22 +92,26 @@ python test.py --opt your_config_path --use_gt_mean_matching
 ```
 Strict results are written directly to `test_result/<dataset-name>`; legacy results use its `gt_mean_matched` subdirectory. Use the strict mode for your reproducible LOL-v1/LOL-v2 experiments.
 
+
+
+
+
 ### Reproduction configurations
 
-The dataset archives in `../datasets` must be extracted before training or testing. Extract `LOL-v1.zip` to `../datasets/LOL-v1` (so `our485` and `eval15` are directly below it), and extract a LOL-v2 archive so that `../datasets/LOL-v2/Synthetic` and `../datasets/LOL-v2/Real_captured` exist. The three configurations intentionally keep the datasets separate:
+The current workspace already stores extracted datasets in `data/LOL-v1` and `data/LOL-v2`. The three configurations intentionally keep the datasets separate:
 
 ```bash
 # LOL-v1
-python train.py --opt confs/LOL-pc.yml
-python test.py --opt confs/LOL-pc.yml --model_path ../experiments/train_color_as_full_z_nosieMapBugFixed_noavgpool/models/best_psnr_G.pth
+python train.py --opt confs/LOL-v1.yml
+python test.py --opt confs/LOL-v1.yml --model_path ../experiments/LOL-v1/models/best_psnr_G.pth
 
 # LOL-v2 synthetic
-python train.py --opt confs/LOLv2-pc.yml
-python test.py --opt confs/LOLv2-pc.yml --model_path ../experiments/llflow_lolv2_syn/models/best_psnr_G.pth
+python train.py --opt confs/LOL-v2-syn.yml
+python test.py --opt confs/LOL-v2-syn.yml --model_path ../experiments/LOL-v2-syn/models/best_psnr_G.pth
 
 # LOL-v2 real-captured
-python train.py --opt confs/LOLv2-real-pc.yml
-python test.py --opt confs/LOLv2-real-pc.yml --model_path ../experiments/llflow_lolv2_real/models/best_psnr_G.pth
+python train.py --opt confs/LOL-v2-real.yml
+python test.py --opt confs/LOL-v2-real.yml --model_path ../experiments/LOL-v2-real/models/best_psnr_G.pth
 ```
 
 Each training configuration uses `resume_state: auto`: rerunning the same command resumes the newest saved training state. Validation uses the complete matching test split. The test command writes enhanced images, `per_image_metrics.csv`, and mean metrics in `metric.csv` to `test_result/<dataset-name>`. Params(M) and FLOPs(G) are measured with THOP on `1x3x256x256` by default; use `--complexity_size` to change that input size.
@@ -100,14 +123,6 @@ python test_unpaired.py --opt your_config_path -n results_folder_name
 ```
 You can check the output in `../results`.
 ### Train
-All logging files in the training process, e.g., log message, checkpoints, and snapshots, will be saved to `./experiments`.
-
-1. Modify the paths to dataset in the config yaml files. We provide the following training configs for both `LOL` and `LOL-v2` benchmarks. You can also create your own configs for your own dataset.
-```bash
-.\confs\LOL_smallNet.yml
-.\confs\LOL-pc.yml
-.\confs\LOLv2-pc.yml
-```
 You need to modify the following terms 
 ```python
 datasets.train.root
@@ -126,6 +141,76 @@ Training validation also uses strict metrics by default. Add `--use_gt_mean_matc
 
 
 ```
-python train.py --opt confs/LOL_smallNet.yml --use_gt_mean_matching
+python train.py --opt confs/LOL-v1-small.yml --use_gt_mean_matching
 ```
+
+
+
+
+
+# LOLv1
+
+训练
+
+```
+python train.py --opt confs/LOL-v1.yml
+```
+
+训练输出
+
+```
+../experiments/LOL-v1/
+../experiments/LOL-v2-syn/
+../experiments/LOL-v2-real/
+```
+
+测试
+
+```
+python test.py --opt confs/LOL-v1.yml --model_path ../experiments/LOL-v1/models/best_psnr_G.pth
+```
+
+测试输出
+
+```
+test_result/LOL-v1/enhanced/
+test_result/LOL-v1/per_image_metrics.csv
+test_result/LOL-v1/metric.csv
+```
+
+
+
+# LOLv2-real
+
+训练
+
+```
+python train.py --opt confs/LOL-v2-real.yml
+```
+
+测试
+
+```
+python test.py --opt confs/LOL-v2-real.yml --model_path ../experiments/LOL-v2-real/models/best_psnr_G.pth
+```
+
+
+
+
+
+# LOLv2-syn
+
+训练
+
+```
+python train.py --opt confs/LOL-v2-syn.yml
+```
+
+测试
+
+```
+python test.py --opt confs/LOL-v2-syn.yml --model_path ../experiments/LOL-v2-syn/models/best_psnr_G.pth
+```
+
+
 
