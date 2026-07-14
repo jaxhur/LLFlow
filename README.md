@@ -12,7 +12,7 @@
 
 <img src="img/README_img/framework.png" alt="Framework" style="zoom:67%;" />
 
-### Quantitative results
+# LLFlow原论文
 LOLv1：
 | Method | PSNR | SSIM | LPIPS |
 | :-- | :--: | :--: | :--: |
@@ -93,28 +93,38 @@ LOLv2：混合real-syn一起训练😅
 
 训练
 
+- 4080S
+  - 5h
+- bs=12
+  - 原代码bs=16，会爆显存
+- Total epochs: 2460; iters: 150000.
+  - Require iter number per epoch: 61
+- 项目代码采用GT 均值匹配：`--use_gt_mean_matching`启用原 LLFlow 的遗留亮度匹配，仅用于复现原论文，不作为正式结果。用每张 GT 的灰度均值缩放模型输出。它可能提高指标，但该结果不再是纯低照度图像推理，不能作为严格复现结果。
+
 ```
 python train.py --opt confs/LOL-v1.yml
+# 不推荐使用
+python train.py --opt confs/LOL-v1-small.yml --use_gt_mean_matching
 ```
 
 训练输出
 
 ```
 experiments/LOL-v1/
-experiments/LOL-v2-syn/
-experiments/LOL-v2-real/
+-  models
+- tb
+- training_state
+- val_images
+train.log
+val.log
 ```
 
 测试
 
-```
-python test.py --opt confs/LOL-v1.yml --model_path experiments/LOL-v1/models/best_psnr_G.pth
-```
-
-严格测试默认关闭 GT 均值匹配；`--use_gt_mean_matching` 仅用于复现旧协议，不作为正式结果。
+- 🔺需要注意的是原论文采用的是灰度 SSIM😅，会显著高于 RGB SSIM，灰度SSIM为0.9以上，RGB SSIM仍然在0.85左右
 
 ```
-python train.py --opt confs/LOL-v1-small.yml --use_gt_mean_matching
+python test.py --opt confs/LOL-v1.yml --model_path ./experiments/LOL-v1/models/best_psnr_G.pth
 ```
 
 测试输出
@@ -125,11 +135,17 @@ test_result/LOL-v1/per_image_metrics.csv
 test_result/LOL-v1/metric.csv
 ```
 
+- 
+
+
+
 
 
 # LOLv2-real
 
 训练
+
+- 4080s：6h
 
 ```
 python train.py --opt confs/LOL-v2-real.yml

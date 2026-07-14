@@ -63,6 +63,8 @@ def main():
         action='store_true',
         help=('Use GT-mean brightness matching for legacy validation PSNR and saved images. '
               'Disabled by default because it is not a strict inference protocol.'))
+    parser.add_argument('--ssim_mode', choices=['rgb', 'gray'], default='rgb',
+                        help='Validation SSIM protocol: RGB-channel average (default) or grayscale.')
     args = parser.parse_args()
     opt = option.parse(args.opt, is_train=True)
 
@@ -107,6 +109,7 @@ def main():
         logger = logging.getLogger('base')
         logger.info(option.dict2str(opt))
         logger.info('Validation GT-mean brightness matching: %s', args.use_gt_mean_matching)
+        logger.info('Validation SSIM mode: %s', args.ssim_mode)
         if resume_state is None and resume_model_path is not None:
             logger.info('No optimizer state found; loading newest generator checkpoint: %s', resume_model_path)
 
@@ -325,7 +328,12 @@ def main():
                     psnr = util.calculate_psnr(cropped_sr_img_adjust * 255, cropped_gt_img * 255)
                     util.save_img((cropped_sr_img_adjust * 255).astype(np.uint8), save_img_path)
                     avg_psnr += psnr
-                    ssim = util.ssim(visuals['GT'].unsqueeze(0), visuals['NORMAL'].unsqueeze(0)).item()
+                    # Use the post-processed image so legacy GT matching, when explicitly enabled,
+                    # affects every reported metric under the same selected SSIM protocol.
+                    ssim = util.calculate_image_ssim(
+                        (cropped_gt_img * 255).astype(np.uint8),
+                        (cropped_sr_img_adjust * 255).astype(np.uint8),
+                        gray_scale=args.ssim_mode == 'gray')
                     avg_ssim += ssim
                     line += '%s %.5f %.5f\n' % (img_name, psnr, ssim)
 
@@ -336,9 +344,9 @@ def main():
                     f.write(line)
 
                 # log
-                logger.info('# Validation # PSNR: {:.4e} SSIM: {:.4e}'.format(avg_psnr, avg_ssim))
+                logger.info('# Validation # PSNR: {:.4f} SSIM: {:.4f}'.format(avg_psnr, avg_ssim))
                 logger_val = logging.getLogger('val')  # validation logger
-                logger_val.info('<epoch:{:3d}, iter:{:8,d}> psnr: {:.4e} SSIM: {:.4e}'.format(
+                logger_val.info('<epoch:{:3d}, iter:{:8,d}> psnr: {:.4f} SSIM: {:.4f}'.format(
                     epoch, current_step, avg_psnr, avg_ssim))
 
                 # tensorboard logger

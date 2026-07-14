@@ -91,6 +91,8 @@ def main():
         action="store_true",
         help=("Enable the legacy GT-mean brightness matching protocol. Disabled by default "
               "because it uses the target image during evaluation."))
+    parser.add_argument('--ssim_mode', choices=['rgb', 'gray'], default='rgb',
+                        help='SSIM protocol: RGB-channel average (default) or grayscale.')
     parser.add_argument('--model_path', default=None,
                         help='Checkpoint path. Overrides model_path in the YAML config.')
     parser.add_argument('--complexity_size', type=int, default=256,
@@ -112,11 +114,14 @@ def main():
     test_dir = os.path.join(this_dir, 'test_result', dataset_name)
     if args.use_gt_mean_matching:
         test_dir = os.path.join(test_dir, 'gt_mean_matched')
+    # Different SSIM protocols are not comparable, so they must not reuse a cached CSV.
+    test_dir = os.path.join(test_dir, 'ssim_{}'.format(args.ssim_mode))
     enhanced_dir = os.path.join(test_dir, 'enhanced')
     print(f"Out dir: {test_dir}")
     print(f"GT-mean brightness matching: {args.use_gt_mean_matching}")
+    print(f"SSIM mode: {args.ssim_mode}")
 
-    measure = Measure(use_gpu=False)
+    measure = Measure(use_gpu=False, ssim_mode=args.ssim_mode)
 
     per_image_path = os.path.join(test_dir, 'per_image_metrics.csv')
 
@@ -178,7 +183,8 @@ def main():
 
         imwrite(path_out_sr, sr)
 
-        meas = OrderedDict(dataset=dataset_name, image=relative_path, heat=heat)
+        meas = OrderedDict(dataset=dataset_name, image=relative_path, heat=heat,
+                           ssim_mode=args.ssim_mode)
         meas['PSNR'], meas['SSIM'], meas['LPIPS'] = measure.measure(sr, hr)
 
         lr_reconstruct_rgb = imresize(sr, 1 / opt['scale'])
@@ -200,6 +206,8 @@ def main():
         dataset=dataset_name,
         train_split=opt.get('train_split', ''),
         test_split=opt.get('test_split', ''),
+        ssim_mode=args.ssim_mode,
+        gt_mean_matching=args.use_gt_mean_matching,
         psnr=df['PSNR'].mean(),
         ssim=df['SSIM'].mean(),
         lpips=df['LPIPS'].mean(),
@@ -214,8 +222,8 @@ def main():
     )
     metric_path = os.path.join(test_dir, 'metric.csv')
     pd.DataFrame([summary]).to_csv(metric_path, index=False)
-    print('Mean: PSNR: {:.4f}, SSIM: {:.4f}, LPIPS: {:.4f}'.format(
-        summary['psnr'], summary['ssim'], summary['lpips']))
+    print('Mean [{}]: PSNR: {:.4f}, SSIM: {:.4f}, LPIPS: {:.4f}'.format(
+        args.ssim_mode, summary['psnr'], summary['ssim'], summary['lpips']))
     print('Results in: {}'.format(metric_path))
 
 

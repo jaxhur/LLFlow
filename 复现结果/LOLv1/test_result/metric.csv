@@ -1,0 +1,2 @@
+dataset,train_split,test_split,psnr,ssim,lpips,params_m,flops_g,input_size,checkpoint,enhanced_images,metric_source,complexity_tool,complexity_note
+LOL-v1,our485,eval15,21.441486699327275,0.9053163586705458,0.1149014413356781,38.859481,286.336745472,1x3x256x256,/workspace/LLFlow/experiments/LOL-v1/models/best_psnr_G.pth,/workspace/LLFlow/test_result/LOL-v1/enhanced,project_eval,thop.profile,THOP returned operations / 1e9; no extra 2x MACs conversion.

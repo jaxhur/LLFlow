@@ -93,6 +93,41 @@ def ssim(img1, img2, window_size=11, size_average=True):
     return _ssim(img1.mean(dim=0, keepdims=True), img2.mean(dim=0, keepdims=True), window, window_size, channel, size_average)
 
 
+def calculate_image_ssim(img1, img2, gray_scale=False):
+    """Calculate image SSIM with an explicit RGB or grayscale protocol.
+
+    Args:
+        img1 (ndarray): RGB image in ``uint8`` [0, 255] or float [0, 1].
+        img2 (ndarray): Reference image with the same shape and range as ``img1``.
+        gray_scale (bool): If True, convert RGB inputs to grayscale before scoring.
+
+    Returns:
+        float: Mean SSIM over R/G/B channels, or grayscale SSIM when requested.
+
+    The RGB branch evaluates every channel separately and averages the scores.  This
+    is compatible with the common multichannel SSIM protocol while remaining stable
+    across scikit-image versions that changed the ``multichannel`` API.
+    """
+    from skimage.metrics import structural_similarity
+
+    if img1.shape != img2.shape:
+        raise ValueError('SSIM images must have identical shapes, got {} and {}.'.format(img1.shape, img2.shape))
+    if img1.ndim != 3 or img1.shape[2] != 3:
+        raise ValueError('SSIM expects RGB HWC images, got shape {}.'.format(img1.shape))
+
+    # The validation path uses [0, 1] floats and the test path uses uint8 images.
+    data_range = 1.0 if max(float(np.max(img1)), float(np.max(img2))) <= 1.0 else 255.0
+    if gray_scale:
+        gray1 = cv2.cvtColor(img1, cv2.COLOR_RGB2GRAY)
+        gray2 = cv2.cvtColor(img2, cv2.COLOR_RGB2GRAY)
+        return float(structural_similarity(gray1, gray2, data_range=data_range))
+
+    return float(np.mean([
+        structural_similarity(img1[..., channel], img2[..., channel], data_range=data_range)
+        for channel in range(3)
+    ]))
+
+
 import yaml
 
 try:

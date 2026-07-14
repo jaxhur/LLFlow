@@ -11,8 +11,15 @@ class _LLFlowInferenceWrapper(nn.Module):
         super().__init__()
         self.generator = llflow_model.netG
         self._llflow_model = llflow_model
+        self._concat_histeq = bool(llflow_model.opt.get('concat_histeq', False))
 
     def forward(self, lq):
+        # THOP receives an RGB dummy image, while LLFlow's test pipeline appends
+        # three histogram-equalized channels when this option is enabled. The
+        # duplicated values are sufficient here because profiling depends on
+        # tensor shapes and executed operators, not image content.
+        if self._concat_histeq:
+            lq = torch.cat([lq, lq], dim=1)
         z = self._llflow_model.get_z(
             heat=0,
             batch_size=lq.shape[0],

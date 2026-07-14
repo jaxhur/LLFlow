@@ -9,14 +9,24 @@ import cv2
 import argparse
 
 from natsort import natsort
-from skimage.metrics import structural_similarity as ssim
 from skimage.metrics import peak_signal_noise_ratio as psnr
 import lpips
+from utils.util import calculate_image_ssim
 
 
 class Measure():
-    def __init__(self, net='alex', use_gpu=False):
+    def __init__(self, net='alex', use_gpu=False, ssim_mode='rgb'):
+        """Create the PSNR/SSIM/LPIPS evaluator.
+
+        Args:
+            net (str): LPIPS backbone name.
+            use_gpu (bool): Whether LPIPS runs on CUDA.
+            ssim_mode (str): ``rgb`` for the default RGB-channel average, or ``gray``.
+        """
+        if ssim_mode not in ('rgb', 'gray'):
+            raise ValueError('Unsupported SSIM mode: {}. Use rgb or gray.'.format(ssim_mode))
         self.device = 'cuda' if use_gpu else 'cpu'
+        self.ssim_mode = ssim_mode
         self.model = lpips.LPIPS(net=net)
         self.model.to(self.device)
 
@@ -29,13 +39,11 @@ class Measure():
         dist01 = self.model.forward(tA, tB).item()
         return dist01
 
-    def ssim(self, imgA, imgB, gray_scale=True):
-        if gray_scale:
-            score, diff = ssim(cv2.cvtColor(imgA, cv2.COLOR_RGB2GRAY), cv2.cvtColor(imgB, cv2.COLOR_RGB2GRAY), full=True, multichannel=True)
-        # multichannel: If True, treat the last dimension of the array as channels. Similarity calculations are done independently for each channel then averaged.
-        else:
-            score, diff = ssim(imgA, imgB, full=True, multichannel=True)
-        return score
+    def ssim(self, imgA, imgB, gray_scale=None):
+        """Calculate SSIM using the evaluator default or a one-off grayscale override."""
+        if gray_scale is None:
+            gray_scale = self.ssim_mode == 'gray'
+        return calculate_image_ssim(imgA, imgB, gray_scale=gray_scale)
 
     def psnr(self, imgA, imgB):
         psnr_val = psnr(imgA, imgB)
@@ -70,7 +78,7 @@ def imread(path):
 def format_result(psnr, ssim, lpips):
     return f'{psnr:0.2f}, {ssim:0.3f}, {lpips:0.3f}'
 
-def measure_dirs(dirA, dirB, use_gpu, verbose=False):
+def measure_dirs(dirA, dirB, use_gpu, verbose=False, ssim_mode='rgb'):
     if verbose:
         vprint = lambda x: print(x)
     else:
@@ -86,7 +94,7 @@ def measure_dirs(dirA, dirB, use_gpu, verbose=False):
     vprint(dirA)
     vprint(dirB)
 
-    measure = Measure(use_gpu=use_gpu)
+    measure = Measure(use_gpu=use_gpu, ssim_mode=ssim_mode)
 
     results = []
     for pathA, pathB in zip(paths_A, paths_B):
@@ -112,6 +120,8 @@ if __name__ == "__main__":
     parser.add_argument('-dirB', default='', type=str)
     parser.add_argument('-type', default='png')
     parser.add_argument('--use_gpu', action='store_true', default=False)
+    parser.add_argument('--ssim_mode', choices=['rgb', 'gray'], default='rgb',
+                        help='SSIM protocol: RGB-channel average (default) or grayscale.')
     args = parser.parse_args()
 
     dirA = args.dirA
@@ -120,4 +130,4 @@ if __name__ == "__main__":
     use_gpu = args.use_gpu
 
     if len(dirA) > 0 and len(dirB) > 0:
-        measure_dirs(dirA, dirB, use_gpu=use_gpu, verbose=True)
+        measure_dirs(dirA, dirB, use_gpu=use_gpu, verbose=True, ssim_mode=args.ssim_mode)
