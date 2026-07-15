@@ -122,6 +122,11 @@ val.log
 测试
 
 - 🔺需要注意的是原论文采用的是灰度 SSIM😅，会显著高于 RGB SSIM，灰度SSIM为0.9以上，RGB SSIM仍然在0.85左右
+- PSNR：21.448
+- SSIM：0.85768
+- LPIPS：0.114901441335678
+- 参数量(M)：38.859481
+- FLOPS(G)：286.336745472
 
 ```
 python test.py --opt confs/LOL-v1.yml --model_path ./experiments/LOL-v1/models/best_psnr_G.pth
@@ -157,8 +162,15 @@ python train.py --opt confs/LOL-v2-real.yml
 
 测试
 
+- PSNR：
+- SSIM：
+- LPIPS：
+- 参数量(M)：38.859481
+- FLOPS(G)：286.336745472
+
 ```
 python test.py --opt confs/LOL-v2-real.yml --model_path experiments/LOL-v2-real/models/best_psnr_G.pth
+
 ```
 
 
@@ -176,7 +188,7 @@ python train.py --opt confs/LOL-v2-syn.yml
 测试
 
 ```
-python test.py --opt confs/LOL-v2-syn.yml --model_path experiments/LOL-v2-syn/models/best_psnr_G.pth
+python3 test.py --opt confs/LOL-v2-syn.yml --model_path experiments/LOL-v2-syn/models/best_psnr_G.pth
 ```
 
 

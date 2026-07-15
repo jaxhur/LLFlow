@@ -1,0 +1,2 @@
+dataset,train_split,test_split,ssim_mode,gt_mean_matching,psnr,ssim,lpips,params_m,flops_g,input_size,checkpoint,enhanced_images,metric_source,complexity_tool,complexity_note
+LOL-v2-syn,Synthetic/Train,Synthetic/Test,rgb,False,23.674874224830578,0.9389194547865845,0.045357282143086194,38.859481,286.336745472,1x3x256x256,/workspace/LLFlow/experiments/LOL-v2-syn/models/best_psnr_G.pth,/workspace/LLFlow/test_result/LOL-v2-syn/ssim_rgb/enhanced,project_eval,thop.profile,THOP returned operations / 1e9; no extra 2x MACs conversion.
